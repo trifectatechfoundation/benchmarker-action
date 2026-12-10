@@ -37,7 +37,7 @@ runs:
         cd "${{ github.action_path }}" && cargo build --release
         cd "${{ github.workspace }}" && "${{ github.action_path }}/target/release/benchmarker" "$(git rev-parse HEAD)" "${{ inputs.benchmarks }}" "bench_data/metrics-${{ inputs.metric-key }}.json" > bench_results.json
     - name: Upload benchmark results to artifacts
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: "benchmark-results-${{ inputs.metric-key }}"
         path: bench_results.json
