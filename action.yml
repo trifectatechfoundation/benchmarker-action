@@ -28,14 +28,17 @@ runs:
         chmod 700 ~/.ssh
 
         git clone --depth 1 "${{ inputs.bench-repo }}" bench_data
+    # Use the environment variables for the paths here, because inside a container action, the
+    # ${{ github.action_path }} variable and others point to the wrong paths, see
+    # https://github.com/actions/runner/issues/2185
     - name: Benchmark
       shell: bash
       env:
         RUST_BACKTRACE: 1
       run: |
         . "$HOME/.cargo/env"
-        cd "${{ github.action_path }}" && cargo build --release
-        cd "${{ github.workspace }}" && "${{ github.action_path }}/target/release/benchmarker" "$(git rev-parse HEAD)" "${{ inputs.benchmarks }}" "bench_data/metrics-${{ inputs.metric-key }}.json" > bench_results.json
+        cd "$GITHUB_ACTION_PATH" && cargo build --release
+        cd "$GITHUB_WORKSPACE" && "$GITHUB_ACTION_PATH/target/release/benchmarker" "$(git rev-parse HEAD)" "${{ inputs.benchmarks }}" "bench_data/metrics-${{ inputs.metric-key }}.json" > bench_results.json
     - name: Upload benchmark results to artifacts
       uses: actions/upload-artifact@v7
       with:
