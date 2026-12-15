@@ -57,6 +57,8 @@ runs:
     - name: Upload benchmark results to bench repo
       if: github.event_name == 'push'
       shell: bash
+      env:
+        GIT_SSH_COMMAND: "ssh -F $HOME/.ssh/config"
       run: |
         cd bench_data
         git pull # ensure we have the latest state when another job pushed changes while benchmarking
@@ -64,4 +66,4 @@ runs:
         git add .
         git -c user.name="Perf bot" -c user.email=perf-bot@trifectatech.org commit --message 📈
         # git pull --rebase in case of a race condition with another job
-        GIT_SSH_COMMAND="ssh -F $HOME/.ssh/config" git push origin main || (git -c user.name="Perf bot" -c user.email=perf-bot@trifectatech.org pull --rebase && git push origin main)
+        git push origin main || (git -c user.name="Perf bot" -c user.email=perf-bot@trifectatech.org pull --rebase && git push origin main)
