@@ -1,5 +1,8 @@
 name: 'Benchmarker'
 inputs:
+  known-hosts:
+    description: 'Host keys to install prior to cloning the benchmark data repo'
+    required: true
   deploy-key:
     description: 'Deploy key to use for pushing to the benchmark data repo (ed25519 secret key)'
     required: true
@@ -24,10 +27,17 @@ runs:
       run: |
         mkdir -p ~/.ssh
         echo "${{ inputs.deploy-key }}" > ~/.ssh/id_ed25519
+        echo "${{ inputs.known-hosts }}" > ~/.ssh/known_hosts
+        cat > ~/.ssh/config <<EOF
+        Host github.com
+          IdentityFile $HOME/.ssh/id_ed25519
+          UserKnownHostsFile $HOME/.ssh/known_hosts
+          IdentitiesOnly yes
+        EOF
         chmod 600 ~/.ssh/id_ed25519
         chmod 700 ~/.ssh
 
-        git clone --depth 1 "${{ inputs.bench-repo }}" bench_data
+        GIT_SSH_COMMAND="ssh -F $HOME/.ssh/config" git clone --depth 1 "${{ inputs.bench-repo }}" bench_data
     # Use the environment variables for the paths here, because inside a container action, the
     # ${{ github.action_path }} variable and others point to the wrong paths, see
     # https://github.com/actions/runner/issues/2185
@@ -54,4 +64,4 @@ runs:
         git add .
         git -c user.name="Perf bot" -c user.email=perf-bot@trifectatech.org commit --message 📈
         # git pull --rebase in case of a race condition with another job
-        git push origin main || (git -c user.name="Perf bot" -c user.email=perf-bot@trifectatech.org pull --rebase && git push origin main)
+        GIT_SSH_COMMAND="ssh -F $HOME/.ssh/config" git push origin main || (git -c user.name="Perf bot" -c user.email=perf-bot@trifectatech.org pull --rebase && git push origin main)
